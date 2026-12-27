@@ -1,0 +1,28 @@
+[Unit]
+Description=Privileged helper of Linux Kernel Explorer
+Documentation=https://github.com/thierryg/linux-kernel-explorer
+After=dbus.service
+
+[Service]
+Type=dbus
+BusName=io.github.thierryg.LinuxKernelExplorer1
+Environment=LC_ALL=C.UTF-8
+ExecStart=@LKE_HELPER_PATH@
+StateDirectory=linux-kernel-explorer
+StateDirectoryMode=0755
+
+# The helper changes kernel settings, so /proc and /sys stay writable. The rest of the
+# system is read-only, except the two directories of the persistent settings.
+ProtectSystem=strict
+ReadWritePaths=-/etc/sysctl.d -/etc/tmpfiles.d
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=no
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_NICE CAP_SYS_RESOURCE CAP_SYS_MODULE CAP_SYS_PTRACE CAP_SYSLOG CAP_NET_ADMIN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_BPF CAP_PERFMON
+UMask=0022

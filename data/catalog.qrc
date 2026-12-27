@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/linux-kernel-explorer">
+    <file>catalog/sysctl.json</file>
+    <file>catalog/profiles.json</file>
+    <file>catalog/pseudofiles.json</file>
+  </qresource>
+</RCC>

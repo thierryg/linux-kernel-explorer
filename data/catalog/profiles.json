@@ -1,0 +1,133 @@
+[
+  {
+    "id": "desktop",
+    "name": "Responsive desktop",
+    "description": "Short pauses under load: earlier write back, less swapping of programs, automatic groups.",
+    "values": {
+      "vm.swappiness": "30",
+      "vm.dirty_ratio": "10",
+      "vm.dirty_background_ratio": "5",
+      "vm.vfs_cache_pressure": "50",
+      "vm.watermark_boost_factor": "0",
+      "vm.watermark_scale_factor": "125",
+      "kernel.sched_autogroup_enabled": "1",
+      "net.core.default_qdisc": "fq_codel"
+    }
+  },
+  {
+    "id": "gaming",
+    "name": "Gaming",
+    "description": "Settings used by gaming distributions: many memory maps, no split lock penalty, no memory compaction in the background.",
+    "values": {
+      "vm.max_map_count": "2147483642",
+      "kernel.split_lock_mitigate": "0",
+      "vm.compaction_proactiveness": "0",
+      "vm.watermark_boost_factor": "1",
+      "vm.swappiness": "10",
+      "vm.page-cluster": "0",
+      "vm.page_lock_unfairness": "1",
+      "kernel.nmi_watchdog": "0",
+      "net.ipv4.tcp_fin_timeout": "15"
+    }
+  },
+  {
+    "id": "latency",
+    "name": "Low latency",
+    "description": "Stable response times for audio, trading or remote control on a standard kernel: no background compaction, short write bursts, no timer migration.",
+    "values": {
+      "kernel.timer_migration": "0",
+      "kernel.sched_autogroup_enabled": "0",
+      "kernel.numa_balancing": "0",
+      "vm.compaction_proactiveness": "0",
+      "vm.watermark_boost_factor": "0",
+      "vm.swappiness": "10",
+      "vm.dirty_background_ratio": "3",
+      "vm.dirty_ratio": "10",
+      "vm.stat_interval": "10",
+      "net.ipv4.tcp_notsent_lowat": "131072"
+    }
+  },
+  {
+    "id": "realtime",
+    "name": "Real-time latency",
+    "description": "Removes sources of jitter. Complete it with isolated CPUs and the performance governor. The real-time bandwidth safeguard is kept.",
+    "values": {
+      "kernel.timer_migration": "0",
+      "kernel.numa_balancing": "0",
+      "kernel.sched_schedstats": "0",
+      "kernel.nmi_watchdog": "0",
+      "vm.stat_interval": "10",
+      "vm.compaction_proactiveness": "0",
+      "vm.compact_unevictable_allowed": "0",
+      "vm.swappiness": "10",
+      "vm.dirty_background_ratio": "3",
+      "vm.dirty_ratio": "10",
+      "kernel.sched_autogroup_enabled": "0"
+    }
+  },
+  {
+    "id": "server",
+    "name": "Network server",
+    "description": "Longer queues and buffers for many connections.",
+    "values": {
+      "net.core.somaxconn": "8192",
+      "net.core.netdev_max_backlog": "16384",
+      "net.core.rmem_max": "16777216",
+      "net.core.wmem_max": "16777216",
+      "net.ipv4.tcp_rmem": "4096 131072 16777216",
+      "net.ipv4.tcp_wmem": "4096 65536 16777216",
+      "net.ipv4.tcp_max_syn_backlog": "8192",
+      "net.ipv4.tcp_slow_start_after_idle": "0",
+      "net.ipv4.tcp_mtu_probing": "1",
+      "kernel.sched_autogroup_enabled": "0",
+      "fs.file-max": "2097152"
+    }
+  },
+  {
+    "id": "throughput",
+    "name": "Disk throughput",
+    "description": "More data in memory before it is written. More data is lost after a power failure.",
+    "values": {
+      "vm.dirty_ratio": "40",
+      "vm.dirty_background_ratio": "10",
+      "vm.swappiness": "10",
+      "vm.dirty_expire_centisecs": "6000",
+      "fs.aio-max-nr": "1048576"
+    }
+  },
+  {
+    "id": "laptop",
+    "name": "Battery life",
+    "description": "Groups the disk writes and stops periodic wake-ups.",
+    "values": {
+      "vm.laptop_mode": "5",
+      "vm.dirty_writeback_centisecs": "6000",
+      "vm.dirty_expire_centisecs": "6000",
+      "kernel.nmi_watchdog": "0"
+    }
+  },
+  {
+    "id": "hardened",
+    "name": "Hardened",
+    "description": "Reduces the attack surface without breaking usual programs. It contains no irreversible setting.",
+    "values": {
+      "kernel.dmesg_restrict": "1",
+      "kernel.kptr_restrict": "2",
+      "kernel.perf_event_paranoid": "3",
+      "kernel.unprivileged_bpf_disabled": "2",
+      "kernel.yama.ptrace_scope": "1",
+      "kernel.randomize_va_space": "2",
+      "net.core.bpf_jit_harden": "2",
+      "vm.unprivileged_userfaultfd": "0",
+      "fs.protected_fifos": "2",
+      "fs.protected_regular": "2",
+      "fs.protected_symlinks": "1",
+      "fs.protected_hardlinks": "1",
+      "net.ipv4.tcp_syncookies": "1",
+      "net.ipv4.conf.all.accept_redirects": "0",
+      "net.ipv4.conf.all.accept_source_route": "0",
+      "net.ipv4.conf.all.log_martians": "1",
+      "net.ipv6.conf.all.accept_redirects": "0"
+    }
+  }
+]

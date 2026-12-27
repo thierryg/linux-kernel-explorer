@@ -1,0 +1,38 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Kernel Explorer
+GenericName=Kernel Dashboard
+GenericName[fr]=Tableau de bord du noyau
+GenericName[de]=Kernel-Übersicht
+GenericName[es]=Panel del núcleo
+GenericName[it]=Pannello del kernel
+Comment=Observe, analyze and tune the Linux kernel
+Comment[fr]=Observer, analyser et régler le noyau Linux
+Comment[de]=Den Linux-Kernel beobachten, analysieren und abstimmen
+Comment[nl]=De Linux-kernel observeren, analyseren en afstellen
+Comment[es]=Observar, analizar y ajustar el núcleo Linux
+Comment[it]=Osservare, analizzare e regolare il kernel Linux
+Comment[pt]=Observar, analisar e ajustar o kernel Linux
+Comment[id]=Mengamati, menganalisis, dan menyetel kernel Linux
+Comment[zh_TW]=觀察、分析與調校 Linux 核心
+Comment[ja]=Linux カーネルの観察、分析、調整
+Comment[ru]=Наблюдение, анализ и настройка ядра Linux
+Comment[ko]=Linux 커널 관찰, 분석 및 튜닝
+Exec=linux-kernel-explorer
+Icon=linux-kernel-explorer
+Terminal=false
+Categories=System;Monitor;Qt;
+Keywords=kernel;sysctl;performance;scheduler;bottleneck;latency;realtime;memory;ebpf;ftrace;modules;dmesg;
+StartupNotify=true
+StartupWMClass=linux-kernel-explorer
+Actions=audit;bottlenecks;
+
+[Desktop Action audit]
+Name=System audit
+Name[fr]=Audit du système
+Exec=linux-kernel-explorer --page audit
+
+[Desktop Action bottlenecks]
+Name=Bottlenecks
+Name[fr]=Goulots d'étranglement
+Exec=linux-kernel-explorer --page bottlenecks

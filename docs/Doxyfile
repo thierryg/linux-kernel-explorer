@@ -1,0 +1,14 @@
+# Run from the root of the project: make doc
+PROJECT_NAME           = "Linux Kernel Explorer"
+PROJECT_BRIEF          = "Observability, analysis and tuning of the Linux kernel"
+PROJECT_LOGO           = data/icons/linux-kernel-explorer.png
+OUTPUT_DIRECTORY       = build/doc
+INPUT                  = src README.md THIRD-PARTY.md SECURITY.md docs
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+EXTRACT_ALL            = YES
+BUILTIN_STL_SUPPORT    = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = YES
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
