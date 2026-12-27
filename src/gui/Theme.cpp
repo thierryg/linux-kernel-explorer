@@ -61,6 +61,8 @@ QTableCornerButton::section { background: @raised; border: none; }
 QTreeWidget::item { padding: 5px 4px; border: none; }
 QTreeWidget::item:selected { background: @raised; color: @text; }
 QTreeWidget::branch:selected { background: @raised; }
+QTreeWidget::branch:has-children:closed { image: url(:/linux-kernel-explorer/icons/tree-closed.svg); }
+QTreeWidget::branch:has-children:open { image: url(:/linux-kernel-explorer/icons/tree-open.svg); }
 QAbstractScrollArea::corner { background: transparent; border: none; }
 QTabWidget::pane { border: none; border-top: 1px solid @border; }
 QTabBar { background: transparent; }

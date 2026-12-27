@@ -23,7 +23,7 @@ to know what limits their computer.
 | **Hardware** | Detailed inventory (like `lshw`), by component or by kernel module |
 | **Devices** | Driver of each node of `/dev`, and the udev rules that apply |
 | **Modules** | Parameters, dependency graph, loading and unloading |
-| **Explorer** | `/proc` and `/sys`, with an explanation of each file and the changes highlighted |
+| **Explorer** | `/proc` and `/sys` in two tabs, with an explanation of each file and the changes highlighted. The links of `/sys/class` can be followed |
 | **Kernel log** | Live messages, previous boots, search language, recognized problems |
 | **Tracing** | ftrace, and the loaded eBPF programs with their maps and attachments |
 | **Security** | SELinux, AppArmor, Smack, TOMOYO, Yama, Landlock and others, hardening, CPU vulnerabilities, kernel options |

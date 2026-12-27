@@ -5,6 +5,8 @@
     <file>icons/check-light.svg</file>
     <file>icons/check-dark.svg</file>
     <file>icons/chevron-up.svg</file>
+    <file>icons/tree-closed.svg</file>
+    <file>icons/tree-open.svg</file>
     <file alias="LICENSE">../LICENSE</file>
   </qresource>
 </RCC>

@@ -740,7 +740,7 @@ classDiagram
 | Hardware | Inventory by component or by kernel module |
 | Devices | Nodes of `/dev`, drivers, udev rules |
 | Modules | Parameters, dependency graph, loading |
-| Explorer | `/proc` and `/sys` with explanations |
+| Explorer | `/proc` and `/sys`, one tree each, with explanations. Links are followed only inside these two file systems |
 | Kernel log | Live messages, previous boots, search language |
 | Tracing | ftrace and eBPF |
 | Security | LSM, hardening, vulnerabilities, kernel configuration |

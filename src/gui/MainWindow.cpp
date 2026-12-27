@@ -191,7 +191,8 @@ void MainWindow::resizeEvent(QResizeEvent* event)
 {
     QMainWindow::resizeEvent(event);
     const bool compact = event->size().width() < 1100;
-    m_sidebar->setFixedWidth(compact ? 60 : 210);
+    // The name must fit with the font of the desktop.
+    m_sidebar->setFixedWidth(compact ? 60 : std::max(210, m_brand->sizeHint().width() + 68));
     m_brand->setVisible(!compact);
     m_about->setToolButtonStyle(compact ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
     for (int i = 0; i < m_navigation->count(); ++i) {

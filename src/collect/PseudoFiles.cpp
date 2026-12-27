@@ -63,8 +63,11 @@ Result<PseudoFileContent> PseudoFileExplorer::read(const QString& path) const
     if (!path.startsWith("/proc/"_s) && !path.startsWith("/sys/"_s)) {
         return fail(ErrorCode::InvalidArgument, "Only /proc and /sys can be explored."_s);
     }
-    if (const auto reason = refusal(path); !reason.isEmpty()) {
-        return fail(ErrorCode::Denied, reason);
+    // The target too: a link must not hide a file that blocks.
+    for (const auto& subject : {path, m_files->canonical(path)}) {
+        if (const auto reason = refusal(subject); !reason.isEmpty()) {
+            return fail(ErrorCode::Denied, reason);
+        }
     }
     auto content = m_files->read(path, kLimit);
     if (!content) {

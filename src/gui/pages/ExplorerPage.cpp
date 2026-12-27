@@ -10,6 +10,7 @@
 #include <QScrollBar>
 #include <QSplitter>
 #include <QTextBlock>
+#include <QTabBar>
 #include <QTreeWidget>
 
 namespace lke {
@@ -21,7 +22,7 @@ constexpr int kMaximumChildren = 5000;
 } // namespace
 
 ExplorerPage::ExplorerPage(AppContext& context, QWidget* parent)
-    : Page(context, tr("Explorer"), tr("Walk through /proc and /sys: each file is explained, and its changes are highlighted."), parent), m_explorer(std::make_shared<PseudoFileExplorer>(context.files())), m_tree(new QTreeWidget), m_address(new QLineEdit), m_search(new QLineEdit),
+    : Page(context, tr("Explorer"), tr("Walk through /proc and /sys: each file is explained, and its changes are highlighted."), parent), m_explorer(std::make_shared<PseudoFileExplorer>(context.files())), m_roots(new QTabBar), m_tree(new QTreeWidget), m_address(new QLineEdit), m_search(new QLineEdit),
       m_results(new Table({tr("Result")}, nullptr, false)), m_help(textLabel({})), m_information(mutedLabel({})), m_content(textView()), m_live(new QCheckBox(tr("Follow the changes"))), m_edit(iconButton("tuning"_s, tr("Change this parameter"), tr("Open this parameter")))
 {
     auto* random = iconButton("play"_s, tr("Surprise me"), tr("Shows a file that you may not know"));
@@ -34,12 +35,18 @@ ExplorerPage::ExplorerPage(AppContext& context, QWidget* parent)
     row->addWidget(m_address, 3);
     row->addWidget(m_search, 2);
     body()->addLayout(row);
+    m_roots->setObjectName("roots"_s);
+    m_roots->setDrawBase(false);
+    m_roots->setExpanding(false);
+    m_roots->setAccessibleName(tr("Directories"));
     m_tree->setHeaderHidden(true);
     m_tree->setAccessibleName(tr("Directories"));
     for (const auto& [path, help] : {std::pair{"/proc"_s, tr("Processes and state of the kernel")}, {"/sys"_s, tr("Devices, drivers and modules")}}) {
         auto* item = new QTreeWidgetItem(m_tree, {path});
         item->setData(0, Qt::UserRole, path);
         item->setToolTip(0, help);
+        m_roots->setTabToolTip(m_roots->addTab(path), help);
+        m_lastPaths.append(path);
         item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
     }
     auto* card = new Card(tr("What is it?"));
@@ -56,9 +63,15 @@ ExplorerPage::ExplorerPage(AppContext& context, QWidget* parent)
     column->setContentsMargins(0, 0, 0, 0);
     column->addWidget(card);
     column->addWidget(m_content, 1);
-    auto* left = new QSplitter(Qt::Vertical);
-    left->addWidget(m_tree);
-    left->addWidget(m_results);
+    auto* lists = new QSplitter(Qt::Vertical);
+    lists->addWidget(m_tree);
+    lists->addWidget(m_results);
+    auto* left = new QWidget;
+    auto* leftColumn = new QVBoxLayout(left);
+    leftColumn->setContentsMargins(0, 0, 0, 0);
+    leftColumn->setSpacing(6);
+    leftColumn->addWidget(m_roots);
+    leftColumn->addWidget(lists, 1);
     m_results->hide();
     auto* splitter = new QSplitter;
     splitter->addWidget(left);
@@ -73,14 +86,39 @@ ExplorerPage::ExplorerPage(AppContext& context, QWidget* parent)
             showPath(item->data(0, Qt::UserRole).toString());
         }
     });
+    connect(m_roots, &QTabBar::currentChanged, this, &ExplorerPage::selectRoot);
     connect(m_address, &QLineEdit::returnPressed, this, [this] { open(m_address->text().trimmed()); });
     connect(m_search, &QLineEdit::returnPressed, this, &ExplorerPage::search);
     connect(m_search, &QLineEdit::textChanged, this, [this](const QString& text) { m_results->setVisible(m_results->isVisible() && !text.isEmpty()); });
     connect(m_results, &Table::currentChanged, this, [this](const QString& path) { if (!path.isEmpty()) { open(path); } });
     connect(random, &QToolButton::clicked, this, &ExplorerPage::surprise);
     connect(m_edit, &QToolButton::clicked, this, [this] { emit m_context.pageRequested("tuning"_s, m_path.startsWith("/proc/sys/"_s) ? sysctlKey(m_path) : m_path); });
-    m_tree->topLevelItem(0)->setExpanded(true);
-    m_tree->setCurrentItem(m_tree->topLevelItem(0));
+    selectRoot(0);
+}
+
+void ExplorerPage::selectRoot(int index)
+{
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
+        m_tree->topLevelItem(i)->setHidden(i != index);
+    }
+    m_tree->topLevelItem(index)->setExpanded(true);
+    auto* item = reveal(m_lastPaths[index]); // A process can have disappeared.
+    item = item ? item : m_tree->topLevelItem(index);
+    m_tree->setCurrentItem(item);
+    m_tree->scrollToItem(item);
+}
+
+bool ExplorerPage::isDirectory(const QString& path) const
+{
+    const auto& files = *m_context.files();
+    const auto status = files.status(path);
+    if (status && status->type == FileStatus::Type::Link) {
+        // Links such as /proc/1/root leave these file systems: they are not followed.
+        const auto target = files.canonical(path);
+        const auto real = files.status(target);
+        return (target.startsWith("/proc/"_s) || target.startsWith("/sys/"_s)) && real && real->type == FileStatus::Type::Directory;
+    }
+    return status && status->type == FileStatus::Type::Directory;
 }
 
 void ExplorerPage::expand(QTreeWidgetItem* item)
@@ -99,7 +137,7 @@ void ExplorerPage::expand(QTreeWidgetItem* item)
         const auto path = directory + QLatin1Char('/') + name;
         const auto status = m_context.files()->status(path);
         const bool link = status && status->type == FileStatus::Type::Link;
-        const bool isDirectory = status && status->type == FileStatus::Type::Directory;
+        const bool isDirectory = this->isDirectory(path);
         auto* child = new QTreeWidgetItem({link ? "%1 → %2"_s.arg(name, m_context.files()->link(path)) : name});
         child->setData(0, Qt::UserRole, path);
         if (isDirectory) {
@@ -143,6 +181,8 @@ void ExplorerPage::open(const QString& argument)
     }
     if (auto* item = reveal(argument)) {
         setNotice({});
+        m_lastPaths[argument.startsWith("/sys"_s) ? 1 : 0] = argument;
+        m_roots->setCurrentIndex(argument.startsWith("/sys"_s) ? 1 : 0);
         m_tree->setCurrentItem(item);
         m_tree->scrollToItem(item);
     } else {
@@ -159,14 +199,14 @@ void ExplorerPage::open(const QString& argument)
 void ExplorerPage::showPath(const QString& path)
 {
     m_path = path;
+    m_lastPaths[path.startsWith("/sys"_s) ? 1 : 0] = path;
     m_address->setText(path);
     const auto help = m_explorer->help(path);
     m_help->setText(help.isEmpty() ? tr("No explanation is available for this file.") : help);
     m_previous.clear();
     m_content->clear();
     const auto key = path.startsWith("/proc/sys/"_s) ? sysctlKey(path) : path;
-    const auto status = m_context.files()->status(path);
-    const bool directory = status && status->type == FileStatus::Type::Directory;
+    const bool directory = isDirectory(path);
     m_edit->setVisible(!directory && (path.startsWith("/proc/sys/"_s) || tunablePath(path).has_value()) && !isForbidden(key));
     if (directory) {
         m_information->setText(tr("Directory, %1 entries").arg(m_context.files()->list(path).size()));
@@ -174,12 +214,18 @@ void ExplorerPage::showPath(const QString& path)
         // The files first: /proc starts with hundreds of processes.
         auto names = m_context.files()->list(path);
         std::ranges::stable_partition(names, [](const QString& name) { return !name.at(0).isDigit(); });
+        names = names.mid(0, kMaximumChildren);
+        const auto summary = [](const QString& text) { return text.section(QLatin1Char('.'), 0, 0); };
+        QStringList summaries;
+        QHash<QString, int> uses;
         for (const auto& name : std::as_const(names)) {
-            const auto text = m_explorer->help(path + QLatin1Char('/') + name).section(QLatin1Char('.'), 0, 0);
-            lines.append(name.leftJustified(32) + (text == help.section(QLatin1Char('.'), 0, 0) ? QString() : text));
-            if (lines.size() > 400) {
-                break;
-            }
+            summaries.append(summary(m_explorer->help(path + QLatin1Char('/') + name)));
+            ++uses[summaries.last()];
+        }
+        for (qsizetype i = 0; i < names.size(); ++i) {
+            // The same general sentence on many lines would hide the useful ones.
+            const bool useful = uses[summaries[i]] == 1 && summaries[i] != summary(help);
+            lines.append(useful ? names[i].leftJustified(32) + summaries[i] : names[i]);
         }
         m_content->setPlainText(lines.join(QLatin1Char('\n')));
         return;
@@ -239,8 +285,7 @@ void ExplorerPage::search()
     if (text.isEmpty()) {
         return;
     }
-    const auto status = m_context.files()->status(m_path);
-    const auto directory = status && status->type == FileStatus::Type::Directory ? m_path : m_path.section(QLatin1Char('/'), 0, -2);
+    const auto directory = isDirectory(m_path) ? m_path : m_path.section(QLatin1Char('/'), 0, -2);
     m_information->setText(tr("Search in %1…").arg(directory));
     runAsync(this, [explorer = m_explorer, directory, text] { return explorer->search(directory, text); }, [this](const QStringList& paths) {
         QList<Row> rows;
@@ -257,7 +302,9 @@ void ExplorerPage::surprise()
 {
     static const QStringList places{"/proc/interrupts"_s, "/proc/buddyinfo"_s, "/proc/pressure/cpu"_s, "/proc/self/maps"_s, "/proc/sys/kernel/random/uuid"_s, "/proc/sys/kernel/random/entropy_avail"_s, "/proc/schedstat"_s, "/proc/locks"_s, "/proc/timer_list"_s, "/proc/softirqs"_s, "/proc/sys/kernel/tainted"_s,
                                     "/proc/net/softnet_stat"_s, "/proc/crypto"_s, "/sys/power/state"_s, "/sys/kernel/mm/transparent_hugepage/enabled"_s, "/sys/devices/system/cpu/vulnerabilities/spectre_v2"_s, "/sys/devices/system/clocksource/clocksource0/current_clocksource"_s, "/proc/self/wchan"_s, "/proc/cgroups"_s,
-                                    "/sys/kernel/security/lsm"_s, "/proc/zoneinfo"_s, "/proc/self/limits"_s, "/proc/version"_s, "/proc/uptime"_s};
+                                    "/sys/kernel/security/lsm"_s, "/proc/zoneinfo"_s, "/proc/self/limits"_s, "/proc/version"_s, "/proc/uptime"_s,
+                                    "/sys/class/net"_s, "/sys/class/hwmon"_s, "/sys/class/thermal"_s, "/sys/fs/cgroup/cgroup.controllers"_s, "/sys/kernel/mm/lru_gen/enabled"_s, "/sys/power/mem_sleep"_s, "/sys/devices/system/cpu/smt/active"_s,
+                                    "/sys/module/printk/parameters/time"_s, "/sys/kernel/btf"_s, "/sys/kernel/iommu_groups"_s, "/sys/firmware/acpi/platform_profile"_s};
     for (int attempt = 0; attempt < 20; ++attempt) {
         auto path = places[QRandomGenerator::global()->bounded(static_cast<int>(places.size()))];
         path.replace("/proc/self/"_s, "/proc/%1/"_s.arg(QCoreApplication::applicationPid()));

@@ -255,6 +255,32 @@ TEST_F(GuiTest, TheExplorerOpensPathsAndExplains)
     EXPECT_EQ(page.currentPath(), "/proc/sys/vm/swappiness"_s);
 }
 
+TEST_F(GuiTest, TheExplorerShowsSysInItsOwnTree)
+{
+    system.add("/sys/devices/pci0/net/eth0/mtu"_s, "1500").directory("/sys/class/net"_s);
+    system.link("/sys/class/net/eth0"_s, "../../devices/pci0/net/eth0"_s);
+    ExplorerPage page(*context);
+    page.show();
+    auto* roots = page.findChild<QTabBar*>("roots"_s);
+    auto* tree = page.findChild<QTreeWidget*>();
+    ASSERT_EQ(roots->count(), 2);
+    EXPECT_FALSE(tree->topLevelItem(0)->isHidden());
+    EXPECT_TRUE(tree->topLevelItem(1)->isHidden());
+    page.open("/proc/sys/vm/swappiness"_s);
+    roots->setCurrentIndex(1);
+    EXPECT_EQ(page.currentPath(), "/sys"_s);
+    EXPECT_TRUE(tree->topLevelItem(0)->isHidden());
+    EXPECT_GT(tree->topLevelItem(1)->childCount(), 0);
+    page.open("/sys/class/net/eth0/mtu"_s); // Through a link, as almost everything in /sys/class.
+    EXPECT_EQ(page.currentPath(), "/sys/class/net/eth0/mtu"_s);
+    roots->setCurrentIndex(0); // Each tree remembers its selection.
+    EXPECT_EQ(page.currentPath(), "/proc/sys/vm/swappiness"_s);
+    page.open("/sys/class/net/eth0/mtu"_s);
+    EXPECT_EQ(roots->currentIndex(), 1);
+    auto* content = page.findChild<QPlainTextEdit*>();
+    EXPECT_TRUE(waitFor([&] { return content->toPlainText().trimmed() == "1500"_s; }));
+}
+
 TEST_F(GuiTest, TheLogIsFiltered)
 {
     LogPage page(*context);

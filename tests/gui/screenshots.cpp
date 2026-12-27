@@ -50,15 +50,17 @@ int main(int argc, char* argv[])
     window.resize(1380, 880);
     window.show();
     wait(5000);
-    for (const auto& entry : arguments.isEmpty() ? window.pageIds() : arguments) { // "page" or "page:tab".
+    for (const auto& entry : arguments.isEmpty() ? window.pageIds() : arguments) { // "page", "page:tab" or "page:/path".
         const auto id = entry.section(QLatin1Char(':'), 0, 0);
         window.showPage(id);
-        if (auto* tabs = window.page(id)->findChild<QTabWidget*>(); tabs && entry.contains(QLatin1Char(':'))) {
+        if (auto* page = qobject_cast<Page*>(window.page(id)); page && entry.contains(":/"_s)) {
+            page->open(entry.section(QLatin1Char(':'), 1));
+        } else if (auto* tabs = window.page(id)->findChild<QTabWidget*>(); tabs && entry.contains(QLatin1Char(':'))) {
             tabs->setCurrentIndex(entry.section(QLatin1Char(':'), 1).toInt());
         }
         wait(2500);
         auto name = entry;
-        name.replace(QLatin1Char(':'), QLatin1Char('-'));
+        name.replace(QLatin1Char(':'), QLatin1Char('-')).replace(QLatin1Char('/'), QLatin1Char('_'));
         const auto file = directory.filePath("%1%2%3.png"_s.arg(name, language == "en"_s ? QString() : "-"_s + language, dark ? "-dark"_s : QString()));
         QTextStream(stdout) << file << (window.grab().save(file) ? "\n" : ": failed\n");
     }
